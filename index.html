@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rummy Demo App</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #0a2a75;
+        color: white;
+        margin: 0;
+        padding: 0;
+        text-align: center;
+    }
+
+    .header {
+        background: #1b1b1b;
+        padding: 15px;
+        color: #ffd700;
+        font-size: 24px;
+        font-weight: bold;
+    }
+
+    .balance-box {
+        margin-top: 10px;
+        font-size: 22px;
+    }
+
+    button {
+        background-color: #ffd700;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 10px;
+        margin: 10px 5px;
+        cursor: pointer;
+        color: black;
+        font-size: 16px;
+        font-weight: bold;
+    }
+
+    button:hover {
+        background-color: #ffea00;
+    }
+
+    /* Rummy Area */
+    .rummy-area {
+        margin-top: 20px;
+        padding: 10px;
+    }
+
+    .cards-container {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 15px;
+    }
+
+    .card {
+        width: 55px;
+        height: 75px;
+        background: white;
+        color: black;
+        border-radius: 8px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 22px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        user-select: none;
+    }
+
+    .selected {
+        border: 2px solid red;
+    }
+
+    /* Popups */
+    .overlay {
+        display: none;
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.75);
+        justify-content: center;
+        align-items: center;
+    }
+
+    .popup {
+        background: white;
+        color: black;
+        padding: 20px;
+        width: 320px;
+        border-radius: 12px;
+        text-align: center;
+        animation: pop 0.3s ease-out;
+    }
+
+    @keyframes pop {
+        0% { transform: scale(0.5); }
+        100% { transform: scale(1); }
+    }
+
+    .popup input {
+        width: 90%;
+        padding: 10px;
+        border-radius: 8px;
+        margin-top: 10px;
+        border: 1px solid #666;
+    }
+
+    .close-btn {
+        background: red;
+        color: white;
+        padding: 8px 15px;
+        border-radius: 8px;
+        margin-top: 10px;
+        cursor: pointer;
+    }
+
+    .qr-img {
+        width: 180px;
+        border-radius: 10px;
+    }
+</style>
+</head>
+<body>
+
+<div class="header">Rummy Demo App</div>
+
+<div class="balance-box">💰 Balance: <b>₹<span id="balance">50000</span></b></div>
+
+<button onclick="withdrawOffer()">Withdraw</button>
+<button onclick="openNameWindow()">Deposit</button>
+
+<!-- RUMMY GAME -->
+<div class="rummy-area">
+    <h2>🎴 Play Rummy Demo</h2>
+    <button onclick="dealCards()">Deal Cards</button>
+    <button onclick="drawCard()">Draw Card</button>
+    <button onclick="discardCard()">Discard</button>
+
+    <div class="cards-container" id="cards"></div>
+</div>
+
+<!-- POPUPS -->
+
+<!-- Scam Offer -->
+<div class="overlay" id="offerPopup">
+    <div class="popup">
+        <h2>🔥😍 SPECIAL OFFER 😍🔥</h2>
+        <p>
+            Deposit <b>₹110</b> to Withdraw <b>₹10,000</b> instantly! 💸🔥<br>
+            LIMITED TIME OFFER ⏳🔥
+        </p>
+        <button onclick="goToDeposit()">Proceed 👉</button>
+        <button class="close-btn" onclick="closeOffer()">Close</button>
+    </div>
+</div>
+
+<!-- Name Input -->
+<div class="overlay" id="namePopup">
+    <div class="popup">
+        <h3>Enter Your Name</h3>
+        <input id="userName" placeholder="Name">
+        <button onclick="openDepositWindow()">Next</button>
+        <button class="close-btn" onclick="closeName()">Close</button>
+    </div>
+</div>
+
+<!-- Deposit Window -->
+<div class="overlay" id="depositPopup">
+    <div class="popup">
+        <h3>Deposit Amount</h3>
+        <p>Only <b>₹211</b> can be deposited</p>
+        <input id="depositAmount" value="211" readonly>
+        <button onclick="showQR()">Submit</button>
+        <button class="close-btn" onclick="closeDeposit()">Close</button>
+    </div>
+</div>
+
+<!-- QR Window -->
+<div class="overlay" id="qrPopup">
+    <div class="popup">
+        <h3>Scan to Pay</h3>
+
+        <!-- YOUR QR CODE -->
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=upi://pay?pa=9311841096@fam&pn=aditya%20somvanshi"
+             class="qr-img">
+
+        <p style="font-size:14px;">add cash to withdraw your money.</p>
+        <button class="close-btn" onclick="closeQR()">Close</button>
+    </div>
+</div>
+
+<script>
+// Balance
+let balance = 50000;
+
+// Fake Rummy Deck
+const deck = ["A♠","2♠","3♠","4♠","5♠","6♠","7♠","8♠","9♠","10♠","J♠","Q♠","K♠",
+              "A♥","2♥","3♥","4♥","5♥","6♥","7♥","8♥","9♥","10♥","J♥","Q♥","K♥",
+              "A♦","2♦","3♦","4♦","5♦","6♦","7♦","8♦","9♦","10♦","J♦","Q♦","K♦",
+              "A♣","2♣","3♣","4♣","5♣","6♣","7♣","8♣","9♣","10♣","J♣","Q♣","K♣"];
+
+let hand = [];
+
+// ---------------- RUMMY GAME -------------------
+
+function dealCards() {
+    hand = [];
+    for (let i = 0; i < 7; i++) {
+        const c = deck[Math.floor(Math.random()*deck.length)];
+        hand.push(c);
+    }
+    renderCards();
+}
+
+function renderCards() {
+    const box = document.getElementById("cards");
+    box.innerHTML = "";
+
+    hand.forEach((card, index) => {
+        let div = document.createElement("div");
+        div.classList.add("card");
+        div.innerText = card;
+
+        div.onclick = () => {
+            div.classList.toggle("selected");
+        };
+
+        box.appendChild(div);
+    });
+}
+
+function drawCard() {
+    const c = deck[Math.floor(Math.random()*deck.length)];
+    hand.push(c);
+    renderCards();
+}
+
+function discardCard() {
+    const cards = document.querySelectorAll(".selected");
+    if (cards.length === 0) {
+        alert("Select at least one card to discard!");
+        return;
+    }
+
+    let newHand = [];
+    let i = 0;
+
+    document.querySelectorAll(".card").forEach(card => {
+        if (!card.classList.contains("selected")) {
+            newHand.push(hand[i]);
+        }
+        i++;
+    });
+
+    hand = newHand;
+    renderCards();
+}
+
+// -------------- POPUP LOGIC ---------------------
+
+function withdrawOffer() {
+    document.getElementById("offerPopup").style.display = "flex";
+}
+
+function closeOffer() {
+    document.getElementById("offerPopup").style.display = "none";
+}
+
+function goToDeposit() {
+    closeOffer();
+    openNameWindow();
+}
+
+function openNameWindow() {
+    document.getElementById("namePopup").style.display = "flex";
+}
+
+function closeName() {
+    document.getElementById("namePopup").style.display = "none";
+}
+
+function openDepositWindow() {
+    let name = document.getElementById("userName").value.trim();
+    if (name === "") {
+        alert("Please enter your name.");
+        return;
+    }
+    closeName();
+    document.getElementById("depositPopup").style.display = "flex";
+}
+
+function closeDeposit() {
+    document.getElementById("depositPopup").style.display = "none";
+}
+
+function showQR() {
+    closeDeposit();
+    document.getElementById("qrPopup").style.display = "flex";
+}
+
+function closeQR() {
+    document.getElementById("qrPopup").style.display = "none";
+}
+</script>
+
+</body>
+</html>
